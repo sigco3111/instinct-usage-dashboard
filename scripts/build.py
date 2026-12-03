@@ -1,37 +1,68 @@
 #!/usr/bin/env python3
-"""data/usage.json + src/index.template.html -> dist/index.html
+"""data/*.json + src/index.template.html -> dist/index.html (+ dist/i2/index.html)
 
-Reads the usage records and injects them into the dashboard template so the
-deployed page is fully static (no runtime fetch). Run after any data change.
+Builds one fully static page per Instinct from the same template:
+  dist/index.html          <- i1  (data/usage.json + data/collaboration.json)
+  dist/i2/index.html  <- i2 = COMPANY Instinct (data/usage_i2.json, no collaboration data)
+Each page gets a small switch bar linking to the other one. The template itself
+is not modified; the per-instinct differences are string replacements done here.
 """
 import json
 import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-DATA = ROOT / "data" / "usage.json"
-COLLAB = ROOT / "data" / "collaboration.json"
 TEMPLATE = ROOT / "src" / "index.template.html"
 OUT_DIR = ROOT / "dist"
 
+# key, data file, output subdir, label, page title
+INSTINCTS = [
+    {"key": "i1", "file": "usage.json", "sub": "", "label": "i1 (개인)", "title": "Instinct 사용량 대시보드"},
+    {"key": "i2", "file": "usage_i2.json", "sub": "i2", "label": "i2 (COMPANY)", "title": "Instinct 사용량 대시보드 · i2"},
+]
+
+SWITCH_CSS = (
+    "<style>.isw{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}"
+    ".isw a{padding:6px 14px;border-radius:999px;border:1px solid #273156;color:#8f9bb8;"
+    "text-decoration:none;font-size:13px}"
+    ".isw a.on{background:#5b8cff;border-color:#5b8cff;color:#fff;font-weight:600}</style>"
+)
+
+
+def switch_bar(current: dict) -> str:
+    links = []
+    for inst in INSTINCTS:
+        href = ("./" if not current["sub"] else "../") + (inst["sub"] + "/" if inst["sub"] else "")
+        cls = ' class="on" aria-current="page"' if inst is current else ""
+        links.append(f'<a href="{href}"{cls}>{inst["label"]}</a>')
+    return SWITCH_CSS + '<nav class="isw" aria-label="Instinct 선택">' + "".join(links) + "</nav>"
+
 
 def main() -> None:
-    payload = json.loads(DATA.read_text(encoding="utf-8"))
     template = TEMPLATE.read_text(encoding="utf-8")
-    if "__USAGE_DATA__" not in template:
-        raise SystemExit("template placeholder __USAGE_DATA__ not found")
-    collab = json.loads(COLLAB.read_text(encoding="utf-8")) if COLLAB.exists() else {}
-    html = template.replace(
-        "__USAGE_DATA__", json.dumps(payload, ensure_ascii=False)
-    )
-    if "__COLLABORATION_DATA__" in html:
+    for ph in ("__USAGE_DATA__", "__COLLABORATION_DATA__"):
+        if ph not in template:
+            raise SystemExit(f"template placeholder {ph} not found")
+    collab_path = ROOT / "data" / "collaboration.json"
+    collab_i1 = json.loads(collab_path.read_text(encoding="utf-8")) if collab_path.exists() else {}
+
+    for inst in INSTINCTS:
+        data_path = ROOT / "data" / inst["file"]
+        payload = json.loads(data_path.read_text(encoding="utf-8"))
+        collab = collab_i1 if inst["key"] == "i1" else {}
+        html = template
+        # per-instinct title / heading / switch bar
+        html = html.replace("<title>Instinct 사용량 대시보드</title>", f"<title>{inst['title']}</title>")
         html = html.replace(
-            "__COLLABORATION_DATA__", json.dumps(collab, ensure_ascii=False)
+            "<header>\n    <h1>Instinct 사용량 대시보드</h1>",
+            switch_bar(inst) + f"\n  <header>\n    <h1>{inst['title']}</h1>",
         )
-    OUT_DIR.mkdir(exist_ok=True)
-    (OUT_DIR / "index.html").write_text(html, encoding="utf-8")
-    days = len(payload.get("days", []))
-    agents = len(collab.get("agents", []))
-    print(f"built dist/index.html with {days} day record(s), {agents} collaboration agent(s)")
+        html = html.replace("data/usage.json", "data/" + inst["file"])
+        html = html.replace("__USAGE_DATA__", json.dumps(payload, ensure_ascii=False))
+        html = html.replace("__COLLABORATION_DATA__", json.dumps(collab, ensure_ascii=False))
+        out = OUT_DIR / inst["sub"] if inst["sub"] else OUT_DIR
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "index.html").write_text(html, encoding="utf-8")
+        print(f"built {out.relative_to(ROOT)}/index.html [{inst['key']}] with {len(payload.get('days', []))} day record(s)")
 
 
 if __name__ == "__main__":
