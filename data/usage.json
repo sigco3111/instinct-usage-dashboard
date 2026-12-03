@@ -6,7 +6,7 @@
     "note": "절대 단위 없이 하루 예산 대비 사용률(%)만 기록합니다. 작업별 수치는 개별 반올림되어 총계와 차이가 날 수 있습니다.",
     "status": "live",
     "status_note": "실제 기록 — 하루 예산 대비 사용률만 기록합니다.",
-    "updated_at": "2026-12-02T23:49:00+09:00"
+    "updated_at": "2026-12-03T23:49:00+09:00"
   },
   "days": [
     {
@@ -1363,6 +1363,36 @@
         {
           "name": "기타 에이전트 (N=32)",
           "percent": 2.8
+        }
+      ]
+    },
+    {
+      "date": "2026-12-03",
+      "total_percent": 6.6,
+      "agents": [
+        {
+          "name": "mizzle game (가든 플래닛)",
+          "percent": 1.7
+        },
+        {
+          "name": "main (Instinct 본체)",
+          "percent": 1.4
+        },
+        {
+          "name": "WWS 2탄 지도 샘플",
+          "percent": 1.1
+        },
+        {
+          "name": "project3 한글화 검토",
+          "percent": 0.9
+        },
+        {
+          "name": "격자 스트라이커즈 개발",
+          "percent": 0.5
+        },
+        {
+          "name": "기타 에이전트 (17)",
+          "percent": 1.0
         }
       ]
     }
