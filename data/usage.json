@@ -6,7 +6,7 @@
     "note": "절대 단위 없이 하루 예산 대비 사용률(%)만 기록합니다. 작업별 수치는 개별 반올림되어 총계와 차이가 날 수 있습니다.",
     "status": "live",
     "status_note": "실제 기록 — 하루 예산 대비 사용률만 기록합니다.",
-    "updated_at": "2026-12-03T23:49:00+09:00"
+    "updated_at": "2026-12-04T23:49:00+09:00"
   },
   "days": [
     {
@@ -1393,6 +1393,32 @@
         {
           "name": "기타 에이전트 (17)",
           "percent": 1.0
+        }
+      ]
+    },
+    {
+      "date": "2026-12-04",
+      "total_percent": 8.8,
+      "agents": [
+        {
+          "name": "길드마스터 에이전시 기획",
+          "percent": 1.8
+        },
+        {
+          "name": "mizzle 오마주",
+          "percent": 1.4
+        },
+        {
+          "name": "twin-rails 한글화+에셋",
+          "percent": 0.7
+        },
+        {
+          "name": "last-light-arcade 한글화",
+          "percent": 0.5
+        },
+        {
+          "name": "기타 에이전트 (30)",
+          "percent": 4.4
         }
       ]
     }
