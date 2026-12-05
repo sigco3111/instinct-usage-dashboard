@@ -5,8 +5,8 @@
     "unit_label": "일일 예산 대비 %",
     "note": "i2(COMPANY Instinct)의 사용량. 절대 단위 없이 하루 예산 대비 사용률(%)만 기록합니다. 작업별 수치는 개별 반올림되어 총계와 차이가 날 수 있습니다.",
     "status": "live",
-    "status_note": "실제 기록 — 2026-12-03은 19:14 KST 기준 집계(그 이후 스냅샷 없음, 이후 증분 미집계). 2026-12-04는 23:52 KST 스냅샷(마감 7분 전) 기준.",
-    "updated_at": "2026-12-05T00:21:00+09:00"
+    "status_note": "실제 기록 — 2026-12-03은 19:14 KST 기준 집계(이후 증분 미집계). 2026-12-04, 12-05는 23:52 KST 스냅샷(마감 7분 전) 기준.",
+    "updated_at": "2026-12-06T00:21:00+09:00"
   },
   "days": [
     {
@@ -66,6 +66,36 @@
         {
           "name": "기타 5개 에이전트",
           "percent": 0.4
+        }
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "total_percent": 0.7,
+      "agents": [
+        {
+          "name": "메인",
+          "percent": 0.2
+        },
+        {
+          "name": "Company relay delegated request intake",
+          "percent": 0.2
+        },
+        {
+          "name": "ember-forge 오마주 브레인스토밍",
+          "percent": 0.2
+        },
+        {
+          "name": "ONE_PROMPT_WORLDS 한글화·업데이트",
+          "percent": 0.1
+        },
+        {
+          "name": "Daily Notion watchlist completion check",
+          "percent": 0.0
+        },
+        {
+          "name": "기타 2개 에이전트",
+          "percent": 0.0
         }
       ]
     }
