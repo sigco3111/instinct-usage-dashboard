@@ -1421,6 +1421,32 @@
           "percent": 4.4
         }
       ]
+    },
+    {
+      "date": "2026-12-05",
+      "total_percent": 1.4,
+      "agents": [
+        {
+          "name": "길드마스터 에이전시 기획",
+          "percent": 0.6
+        },
+        {
+          "name": "기타 에이전트",
+          "percent": 0.8
+        },
+        {
+          "name": "공 튕기기 1차 완성판 마무리",
+          "percent": 0.03
+        },
+        {
+          "name": "everyday-game 일일 한글화 유지",
+          "percent": 0.01
+        },
+        {
+          "name": "리턴 지속개발",
+          "percent": 0.002
+        }
+      ]
     }
   ]
 }
