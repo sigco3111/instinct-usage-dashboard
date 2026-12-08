@@ -1524,6 +1524,45 @@
           "percent": 0.4
         }
       ]
+    },
+    {
+      "date": "2026-12-08",
+      "total_percent": 6.5,
+      "remaining_percent": 93.5,
+      "agents": [
+        {
+          "name": "샤드 아일즈(복셀 RPG) 개발",
+          "percent": 1.9
+        },
+        {
+          "name": "메인 어시스턴트",
+          "percent": 1.6
+        },
+        {
+          "name": "빌리지움(마을 관찰 게임) 기획·개발",
+          "percent": 0.7
+        },
+        {
+          "name": "arcade 한글화",
+          "percent": 0.3
+        },
+        {
+          "name": "영상 제작 루틴",
+          "percent": 0.2
+        },
+        {
+          "name": "협업 개선 회의",
+          "percent": 0.1
+        },
+        {
+          "name": "쇼케이스 동기화",
+          "percent": 0.1
+        },
+        {
+          "name": "기타 에이전트",
+          "percent": 1.6
+        }
+      ]
     }
   ]
 }
