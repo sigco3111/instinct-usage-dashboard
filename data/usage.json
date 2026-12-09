@@ -6,7 +6,7 @@
     "note": "절대 단위 없이 하루 예산 대비 사용률(%)만 기록합니다. 작업별 수치는 개별 반올림되어 총계와 차이가 날 수 있습니다.",
     "status": "live",
     "status_note": "실제 기록 — 하루 예산 대비 사용률만 기록합니다.",
-    "updated_at": "2026-12-07T23:48:00+09:00"
+    "updated_at": "2026-12-09T23:50:00+09:00"
   },
   "days": [
     {
@@ -1561,6 +1561,37 @@
         {
           "name": "기타 에이전트",
           "percent": 1.6
+        }
+      ]
+    },
+    {
+      "date": "2026-12-09",
+      "total_percent": 6.4,
+      "remaining_percent": 93.6,
+      "agents": [
+        {
+          "name": "마을 관찰 게임 기획 조사",
+          "percent": 1.7
+        },
+        {
+          "name": "메인",
+          "percent": 1.5
+        },
+        {
+          "name": "shard isles 통합",
+          "percent": 0.8
+        },
+        {
+          "name": "빌리지움 개발",
+          "percent": 0.7
+        },
+        {
+          "name": "ceba·pantastic 한글화",
+          "percent": 0.6
+        },
+        {
+          "name": "기타 에이전트 (16)",
+          "percent": 1.1
         }
       ]
     }
