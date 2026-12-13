@@ -1673,6 +1673,33 @@
           "percent": 0.5
         }
       ]
+    },
+    {
+      "date": "2026-12-13",
+      "total_percent": 6.8,
+      "remaining_percent": 93.2,
+      "agents": [
+        {
+          "name": "인스팅트",
+          "percent": 1.0
+        },
+        {
+          "name": "스물여덟 번째 밤",
+          "percent": 4.9
+        },
+        {
+          "name": "img2threejs 도구 검토",
+          "percent": 0.1
+        },
+        {
+          "name": "기사 검 공격 테스트맵",
+          "percent": 0.1
+        },
+        {
+          "name": "기타 에이전트 (16)",
+          "percent": 0.7
+        }
+      ]
     }
   ]
 }
