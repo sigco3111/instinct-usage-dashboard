@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>COMPANY 사용량 대시보드</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#0d1425;color:#eef2fc}body{max-width:52rem;margin:auto;padding:2rem 1rem}a{color:#a9c8ff}h1{margin:.75rem 0 .3rem}p{color:#c2cbe0}.summary{background:#17243e;padding:1rem 1.25rem;border:1px solid #354970;border-radius:1rem;margin:1.4rem 0}strong{display:block;font-size:2rem;margin-top:.25rem}figure{margin:1.5rem 0}figcaption,caption{color:#c2cbe0;text-align:left}.bars{list-style:none;padding:0}.bars li{display:grid;grid-template-columns:3.3rem 1fr 3.2rem;align-items:center;gap:.6rem;margin:.4rem 0;font-variant-numeric:tabular-nums}.track{height:.55rem;border-radius:.3rem;background:#263657}.bar{display:block;height:100%;border-radius:inherit;background:#83b0ff}.bars .value{text-align:right}table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}th,td{padding:.7rem;border-bottom:1px solid #354970}th:last-child,td:last-child{text-align:right}
+</style>
+<main>
+<a href="../">i1 (개인)</a>
+<h1>COMPANY 사용량</h1>
+<p>날짜별 일일 예산 대비 총 사용률입니다. 미기록은 0%가 아닙니다.</p>
+<section class="summary" aria-label="최신 기록"><span id="latest-date">기록 없음</span><strong id="latest-value">–</strong></section>
+<figure><figcaption>최근 7개 기록의 총 사용률</figcaption><ol class="bars" id="bars"></ol></figure>
+<table><caption>날짜별 총 사용률</caption><thead><tr><th scope="col">날짜</th><th scope="col">총 사용률</th></tr></thead><tbody id="days"></tbody></table>
+</main>
+<script type="application/json" id="company-usage">__COMPANY_DATA__</script>
+<script>
+const days=JSON.parse(document.getElementById('company-usage').textContent).days;
+const pct=x=>Number(x).toFixed(1)+'%';
+const byDate=new Map(days.map(x=>[x.date,x.total_percent]));
+const dates=[...byDate.keys()].sort();
+if(dates.length){
+ const last=dates.at(-1), end=new Date(last+'T00:00:00Z');
+ document.getElementById('latest-date').textContent=last+' · 최신 기록';
+ document.getElementById('latest-value').textContent=pct(byDate.get(last));
+ const bars=document.getElementById('bars'), recent=dates.slice(-7);
+ const max=Math.max(10,...recent.map(k=>byDate.get(k)));
+ for(const k of recent){
+  const entry=document.createElement('li'), day=document.createElement('time'), track=document.createElement('span'), bar=document.createElement('span'), value=document.createElement('span');
+  day.dateTime=k;day.textContent=k.slice(5);track.className='track';track.setAttribute('aria-hidden','true');
+  bar.className='bar';bar.style.width=(100*byDate.get(k)/max)+'%';track.append(bar);
+  value.className='value';value.textContent=pct(byDate.get(k));entry.append(day,track,value);bars.append(entry);
+ }
+ for(let d=end; d.toISOString().slice(0,10)>=dates[0]; d.setUTCDate(d.getUTCDate()-1)){
+  const key=d.toISOString().slice(0,10), row=document.getElementById('days').insertRow();
+  row.insertCell().textContent=key;row.insertCell().textContent=byDate.has(key)?pct(byDate.get(key)):'미기록';
+ }
+}
+</script>
+</html>
