@@ -21,10 +21,10 @@ INSTINCTS = [
 ]
 
 SWITCH_CSS = (
-    "<style>.isw{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}"
-    ".isw a{padding:6px 14px;border-radius:999px;border:1px solid #273156;color:#8f9bb8;"
+    "<style>.isw{display:flex;gap:8px;margin:0 0 22px;flex-wrap:wrap}"
+    ".isw a{padding:7px 16px;border-radius:999px;border:1px solid #e4e9f3;background:#ffffff;color:#68738a;"
     "text-decoration:none;font-size:13px}"
-    ".isw a.on{background:#5b8cff;border-color:#5b8cff;color:#fff;font-weight:600}</style>"
+    ".isw a.on{background:#4a7dff;border-color:#4a7dff;color:#fff;font-weight:600}</style>"
 )
 
 
