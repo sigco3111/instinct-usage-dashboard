@@ -32,7 +32,10 @@ def main() -> None:
     data_file = ROOT / "data" / FILES[args.instinct]
 
     new_day = json.loads(pathlib.Path(args.day_json).read_text(encoding="utf-8"))
-    for key in ("date", "total_percent", "agents"):
+    keys = ("date", "total_percent") if args.instinct == "i2" else ("date", "total_percent", "agents")
+    if args.instinct == "i2" and set(new_day) != set(keys):
+        raise SystemExit("COMPANY accepts only date and total_percent")
+    for key in keys:
         if key not in new_day:
             raise SystemExit(f"missing required key: {key}")
 
@@ -41,8 +44,11 @@ def main() -> None:
     days.append(new_day)
     days.sort(key=lambda d: d["date"])
     payload["days"] = days
-    payload.setdefault("meta", {})["status"] = "live"
-    payload["meta"]["updated_at"] = datetime.now(KST).isoformat(timespec="seconds")
+    if args.instinct == "i2":
+        payload = {"days": [{k: d[k] for k in keys} for d in payload["days"]]}
+    else:
+        payload.setdefault("meta", {})["status"] = "live"
+        payload["meta"]["updated_at"] = datetime.now(KST).isoformat(timespec="seconds")
 
     data_file.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"[{args.instinct}] recorded {new_day['date']} ({new_day['total_percent']}%) - {len(days)} day(s) total")
