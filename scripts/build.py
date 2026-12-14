@@ -48,6 +48,15 @@ def main() -> None:
     for inst in INSTINCTS:
         data_path = ROOT / "data" / inst["file"]
         payload = json.loads(data_path.read_text(encoding="utf-8"))
+        if inst["key"] == "i2":
+            if set(payload) != {"days"} or any(set(d) != {"date", "total_percent"} for d in payload["days"]):
+                raise SystemExit("COMPANY data must contain only daily dates and totals")
+            out = OUT_DIR / "i2"
+            out.mkdir(parents=True, exist_ok=True)
+            source = (ROOT / "src" / "company.template.html").read_text(encoding="utf-8")
+            text = json.dumps(payload, ensure_ascii=True).replace("<", "\\u003c")
+            (out / "index.html").write_text(source.replace("__COMPANY_DATA__", text), encoding="utf-8")
+            continue
         collab = collab_i1 if inst["key"] == "i1" else {}
         html = template
         # per-instinct title / heading / switch bar
