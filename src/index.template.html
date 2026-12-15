@@ -564,6 +564,8 @@ Chart.defaults.borderColor = "rgba(104,115,138,.25)";
 Chart.defaults.font.family = '"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
 
 const pct = v => (Math.round(v * 10) / 10).toFixed(1) + "%";
+const hasBreakdown = d => Array.isArray(d.agents) && d.agents.length > 0;
+const taskSum = d => hasBreakdown(d) ? d.agents.reduce((a, x) => a + x.percent, 0) : null;
 const PALETTE = ["#38d39f", "#ffb454", "#b78cff", "#ff8fb3", "#6bd5ff", "#ffd166", "#7ee081", "#ff9f6b", "#8fb3ff", "#e0aaff"];
 
 // 이름 정규화: "기타 에이전트 (3)" → "기타 에이전트", "… 설계 2" → "… 설계"
@@ -645,7 +647,15 @@ function renderDay(dt) {
     } }]
   });
 
-  if (agentChart) agentChart.destroy();
+  if (agentChart) { agentChart.destroy(); agentChart = null; }
+  if (!hasBreakdown(day)) {
+    document.querySelector("#agentChart").parentElement.style.height = "0px";
+    document.querySelector("#agentTable tbody").innerHTML =
+      `<tr><td>세부 기록 없음</td><td class="bar-cell"></td><td class="num">-</td></tr>
+       <tr><td><strong>하루 총계</strong></td><td class="bar-cell"></td><td class="num"><strong>${pct(day.total_percent)}</strong></td></tr>`;
+    if (window.__renderDayCollab) window.__renderDayCollab(dt);
+    return;
+  }
   document.querySelector("#agentChart").parentElement.style.height = Math.max(200, agents.length * 34 + 40) + "px";
   agentChart = new Chart(document.getElementById("agentChart"), {
     type: "bar",
@@ -707,7 +717,7 @@ taskNames.forEach((name, i) => {
     label: name,
     data: days.map(d => {
       const hit = mergedAgents(d).find(a => a.name === name);
-      return hit ? hit.percent : 0;
+      return !hasBreakdown(d) ? null : hit ? hit.percent : 0;
     }),
     borderColor: PALETTE[i % PALETTE.length],
     backgroundColor: PALETTE[i % PALETTE.length],
@@ -835,7 +845,8 @@ days.forEach(d => (d.agents || []).forEach(a => {
   PJ.set(p.key, g);
 }));
 const pjList = [...PJ.values()].sort((a, b) => b.total - a.total);
-const grandTotal = days.reduce((s, d) => s + (d.agents || []).reduce((a, x) => a + x.percent, 0), 0); // 작업별 합 기준(반올림 때문에 일 합계와 소수점 차이 가능)
+const detailedDays = days.filter(hasBreakdown);
+const grandTotal = detailedDays.reduce((s, d) => s + taskSum(d), 0); // 작업별 합 기준(반올림 때문에 일 합계와 소수점 차이 가능)
 const PJ_COLORS = ["#4a7dff", "#38d39f", "#ffb454", "#b78cff", "#ff8fb3", "#6bd5ff", "#ffd166", "#7ee081", "#ff9f6b"];
 const pjColor = (i, g) => g.kind === "common" ? "#8b96ad" : PJ_COLORS[i % PJ_COLORS.length];
 let pjOneChart = null, pjSel = null;
@@ -857,9 +868,9 @@ let pjOneChart = null, pjSel = null;
   // 일별 누적 막대 (상위 6개 프로젝트 + 나머지)
   const dtop = pjList.slice(0, 6);
   const ds = dtop.map((g, i) => ({ label: g.name, backgroundColor: pjColor(i, g), borderRadius: 3,
-    data: dateList.map(dt => Math.round((g.perDay.get(dt) || 0) * 10) / 10), stack: "s" }));
+    data: dateList.map(dt => hasBreakdown(byDate.get(dt)) ? Math.round((g.perDay.get(dt) || 0) * 10) / 10 : null), stack: "s" }));
   ds.push({ label: "나머지 작업", backgroundColor: "#3a466f", borderRadius: 3, stack: "s",
-    data: dateList.map(dt => { const t = byDate.get(dt).total_percent; const used = dtop.reduce((s, g) => s + (g.perDay.get(dt) || 0), 0); return Math.max(0, Math.round((t - used) * 10) / 10); }) });
+    data: dateList.map(dt => { const d = byDate.get(dt); if (!hasBreakdown(d)) return null; const t = d.total_percent; const used = dtop.reduce((s, g) => s + (g.perDay.get(dt) || 0), 0); return Math.max(0, Math.round((t - used) * 10) / 10); }) });
   new Chart(document.getElementById("pjDaily"), {
     type: "bar", data: { labels: dateList.map(d => d.slice(5)), datasets: ds },
     options: { maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
@@ -881,14 +892,14 @@ let pjOneChart = null, pjSel = null;
     tr.addEventListener("click", () => showProject(g.name));
     tbody.appendChild(tr);
   });
-  const dayTotals = days.reduce((x, d) => x + d.total_percent, 0), diff = grandTotal - dayTotals;
+  const dayTotals = detailedDays.reduce((x, d) => x + d.total_percent, 0), diff = grandTotal - dayTotals;
   const trSum = document.createElement("tr");
   trSum.innerHTML = `<td colspan="2"><strong>합계</strong> <span class="merged-tag">작업별 합 ${pct(grandTotal)} · 하루 총계의 합 ${pct(dayTotals)}` +
     (Math.abs(diff) >= 0.05 ? ` · 차이 ${diff > 0 ? "+" : ""}${diff.toFixed(1)}%p는 작업별 반올림 때문` : "") + `</span></td>
     <td class="num"><strong>${pct(grandTotal)}</strong></td><td class="num share">100%</td><td class="hide-m"></td><td class="hide-m"></td>`;
   tbody.appendChild(trSum);
   document.getElementById("pjNote").textContent =
-    "누적 = 기록된 날의 일일 예산 % 합계, 점유 = 작업별 누적 합(" + pct(grandTotal) + ") 대비 비율, 기록 " + days.length + "일. " +
+    "누적 = 기록된 날의 일일 예산 % 합계, 점유 = 작업별 누적 합(" + pct(grandTotal) + ") 대비 비율, 기록 " + detailedDays.length + "일(세부 기록이 있는 날만). " +
     "이름에 같은 프로젝트명이 있는 작업만 묶고, 불분명한 작업은 따로 둡니다. 개별 작업은 반올림되어 합계와 소수점 차이가 날 수 있습니다.";
 })();
 
@@ -1168,7 +1179,6 @@ document.getElementById("pjSearch").addEventListener("input", e => {
   const wd = ds => (parse(ds).getUTCDay() + 6) % 7;
   const r1 = v => Math.round(v * 10) / 10;
   const first = dateList[0], last = dateList[dateList.length - 1];
-  const taskSum = d => (d.agents || []).reduce((a, x) => a + x.percent, 0);
 
   /* 인사이트 */
   (function insights() {
@@ -1178,9 +1188,9 @@ document.getElementById("pjSearch").addEventListener("input", e => {
     const pj = new Map();
     recent.forEach(d => (d.agents || []).forEach(a => { const g = projectOf(a.name); if (g.key === "기타 에이전트" || g.key === "메인 에이전트") return; pj.set(g.key, (pj.get(g.key) || 0) + a.percent); }));
     const topP = [...pj.entries()].sort((a, b) => b[1] - a[1])[0];
-    const recSum = recent.reduce((s, d) => s + taskSum(d), 0);
+    const recSum = recent.filter(hasBreakdown).reduce((s, d) => s + taskSum(d), 0);
     if (topP) cards.push({ c: "#4a7dff", k: `최근 7일(${from7.slice(5)}~${last.slice(5)}) 가장 많이 쓴 프로젝트`, v: topP[0],
-      s: `${pct(topP[1])} · 같은 기간 작업 합계의 ${Math.round(topP[1] / (recSum || 1) * 100)}% · 기록 ${recent.length}일` });
+      s: `${pct(topP[1])} · 같은 기간 작업 합계의 ${Math.round(topP[1] / (recSum || 1) * 100)}% · 세부 기록 ${recent.filter(hasBreakdown).length}일` });
     // 요일
     const by = Array.from({ length: 7 }, () => ({ s: 0, n: 0 }));
     days.forEach(d => { const w = wd(d.date); by[w].s += d.total_percent; by[w].n++; });
@@ -1238,7 +1248,9 @@ document.getElementById("pjSearch").addEventListener("input", e => {
   /* 기록 점검 */
   (function qc() {
     const TOL = n => 0.05 * (n + 1) + 1e-6;
-    const rows = days.map(d => { const ts = taskSum(d), df = ts - d.total_percent, n = (d.agents || []).length;
+    const rows = days.map(d => { const ts = taskSum(d);
+      if (ts === null) return { d, ts, df: null, st: "합계만 기록" };
+      const df = ts - d.total_percent, n = d.agents.length;
       const ad = Math.abs(df); const st = ad < 0.05 ? "일치" : ad <= TOL(n) ? "반올림 범위" : "확인 필요"; return { d, ts, df, n, st }; });
     const bad = rows.filter(x => x.st === "확인 필요").length, rnd = rows.filter(x => x.st === "반올림 범위").length;
     // 미기록일 (기록 시작일 이후, 오늘 이전은 미기록, 오늘은 대기)
@@ -1256,9 +1268,9 @@ document.getElementById("pjSearch").addEventListener("input", e => {
     if (pending) parts.splice(3, 0, ["오늘(" + todayS.slice(5) + ")", "기록 전 (밤에 기록)", ""]);
     $("qcSum").innerHTML = parts.map(p => `<div class="b">${p[0]}<b class="${p[2]}">${p[1]}</b></div>`).join("");
     $("qcTable").querySelector("tbody").innerHTML = rows.slice().reverse().map(x =>
-      `<tr><td>${x.d.date}</td><td class="n">${x.d.total_percent.toFixed(1)}%</td><td class="n">${x.ts.toFixed(1)}%</td><td class="n">${Math.abs(x.df) < 0.05 ? "0.0" : (x.df >= 0 ? "+" : "-") + Math.abs(x.df).toFixed(1)}</td>` +
+      `<tr><td>${x.d.date}</td><td class="n">${x.d.total_percent.toFixed(1)}%</td><td class="n">${x.ts === null ? "-" : x.ts.toFixed(1) + "%"}</td><td class="n">${x.df === null ? "-" : Math.abs(x.df) < 0.05 ? "0.0" : (x.df >= 0 ? "+" : "-") + Math.abs(x.df).toFixed(1)}</td>` +
       `<td class="${x.st === "일치" ? "qc-ok" : x.st === "확인 필요" ? "qc-bad" : "qc-warn"}">${x.st}</td></tr>`).join("");
-    $("qcNote").textContent = "작업별 수치는 0.1% 단위로 따로 반올림되어 하루 총계와 최대 (작업 수+1)×0.05%p까지 다를 수 있습니다. 이 범위 안이면 '반올림 범위', 넘으면 '확인 필요'로 표시합니다 (반올림 범위 " + rnd + "일).";
+    $("qcNote").textContent = "합계만 기록한 날은 작업 합계와 차이를 표시하지 않습니다. 작업별 수치는 0.1% 단위로 따로 반올림되어 하루 총계와 최대 (작업 수+1)×0.05%p까지 다를 수 있습니다. 이 범위 안이면 '반올림 범위', 넘으면 '확인 필요'로 표시합니다 (반올림 범위 " + rnd + "일).";
   })();
 
   /* CSV 내보내기 */
@@ -1274,8 +1286,8 @@ document.getElementById("pjSearch").addEventListener("input", e => {
     const stamp = rs => rs[0].date.replace(/-/g, "") + "-" + rs[rs.length - 1].date.replace(/-/g, "");
     $("exDaily").onclick = () => {
       const rs = range(); if (!rs.length) { $("exNote").textContent = "선택한 기간에 기록된 날이 없습니다."; return; }
-      const lines = ["date,total_percent,task_sum_percent"].concat(rs.map(d => [d.date, d.total_percent.toFixed(1), taskSum(d).toFixed(1)].join(",")));
-      dl("usage-daily-" + stamp(rs) + ".csv", lines.join("\n") + "\n"); $("exNote").textContent = "일별 " + rs.length + "행을 내려받았습니다.";
+      const lines = ["date,total_percent,task_sum_percent"].concat(rs.map(d => [d.date, d.total_percent.toFixed(1), taskSum(d)?.toFixed(1) ?? ""].join(",")));
+      dl("usage-daily-" + stamp(rs) + ".csv", lines.join("\n") + "\n"); $("exNote").textContent = "일별 " + rs.length + "행을 내려받았습니다. 빈 작업 합계는 세부 기록 없음입니다.";
     };
     $("exProject").onclick = () => {
       const rs = range(); if (!rs.length) { $("exNote").textContent = "선택한 기간에 기록된 날이 없습니다."; return; }
@@ -1284,7 +1296,7 @@ document.getElementById("pjSearch").addEventListener("input", e => {
         [...m.entries()].sort((a, b) => b[1] - a[1]).forEach(([k, v]) => { lines.push([d.date, q(k), v.toFixed(1)].join(",")); n++; }); });
       dl("usage-project-" + stamp(rs) + ".csv", lines.join("\n") + "\n"); $("exNote").textContent = "프로젝트별 " + n + "행을 내려받았습니다.";
     };
-    $("exNote").textContent = "화면에 보이는 이름 규칙(프로젝트 묶음, 기타 에이전트)과 같은 값만 내보냅니다. 미기록 날짜는 행이 없습니다.";
+    $("exNote").textContent = "일별 CSV에서 빈 작업 합계는 세부 기록이 없다는 뜻입니다. 해당 날짜는 프로젝트별 CSV에 포함하지 않습니다.";
   })();
 
   /* 프로젝트 × 날짜 히트맵 */
@@ -1364,7 +1376,7 @@ weekly(); document.addEventListener("goalchange", weekly);
       pj.set(k, (pj.get(k) || 0) + a.percent);
     }));
     const pre = Math.max(0, Math.min(elapsed, diffDays(from, minD0)));
-    return { from, to, length, elapsed, future: length - elapsed, n: rec.length, pre, missing: Math.max(0, elapsed - pre - rec.length),
+    return { from, to, length, elapsed, future: length - elapsed, n: rec.length, detailedN: rec.filter(hasBreakdown).length, pre, missing: Math.max(0, elapsed - pre - rec.length),
       total, avg: rec.length ? total / rec.length : null, peak, pj };
   }
 
@@ -1423,8 +1435,8 @@ weekly(); document.addEventListener("goalchange", weekly);
     // 프로젝트별
     const keys = new Set([...A.pj.keys(), ...B.pj.keys()]);
     const rows = [...keys].map(k => {
-      const a = A.n && A.pj.has(k) ? A.pj.get(k) / A.n : null;
-      const b = B.n && B.pj.has(k) ? B.pj.get(k) / B.n : null;
+      const a = A.detailedN && A.pj.has(k) ? A.pj.get(k) / A.detailedN : null;
+      const b = B.detailedN && B.pj.has(k) ? B.pj.get(k) / B.detailedN : null;
       return { k, a, b, diff: a !== null && b !== null ? a - b : null, mag: Math.max(a || 0, b || 0) };
     }).sort((x, y) => (y.diff !== null ? Math.abs(y.diff) : -1) - (x.diff !== null ? Math.abs(x.diff) : -1) || y.mag - x.mag);
     // 양쪽 모두 있는 항목을 먼저, 그 외는 크기 순
@@ -1454,7 +1466,7 @@ weekly(); document.addEventListener("goalchange", weekly);
           tooltip: { callbacks: { label: c => " " + c.dataset.label + " " + (c.parsed.x === null ? "기록 없음" : pct(c.parsed.x)) } } },
         scales: { x: { beginAtZero: true, ticks: { callback: v => v + "%" } }, y: { ticks: { autoSkip: false } } } }
     });
-    $("cmpNote").textContent = (state.mode === "week" && shifted ? "이번 주(" + md(_m0) + " 시작)에는 아직 기록이 없어 가장 최근 기록 주와 그 전 주를 비교합니다. " : "") + "프로젝트 값은 그 기간의 기록일 수로 나눈 일평균입니다. 한 기간에 기록이 없는 프로젝트는 0%가 아니라 '기록 없음'으로 둡니다. 작업별 반올림 때문에 하루 총계와 소수점 차이가 날 수 있습니다.";
+    $("cmpNote").textContent = (state.mode === "week" && shifted ? "이번 주(" + md(_m0) + " 시작)에는 아직 기록이 없어 가장 최근 기록 주와 그 전 주를 비교합니다. " : "") + "프로젝트 값은 그 기간에 세부 기록이 있는 날만 포함한 일평균입니다. 한 기간에 기록이 없는 프로젝트는 0%가 아니라 '기록 없음'으로 둡니다. 작업별 반올림 때문에 하루 총계와 소수점 차이가 날 수 있습니다.";
   }
 
   function syncInputs() { $("aFrom").value = state.a[0]; $("aTo").value = state.a[1]; $("bFrom").value = state.b[0]; $("bTo").value = state.b[1]; }
@@ -1678,4 +1690,4 @@ document.querySelectorAll(".subnav button").forEach(b => b.addEventListener("cli
 })();
 </script>
 </body>
-</html>
+  </html>
