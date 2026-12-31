@@ -91,6 +91,10 @@
     {
       "date": "2026-12-30",
       "total_percent": 0.4
+    },
+    {
+      "date": "2026-12-31",
+      "total_percent": 0.8
     }
   ]
 }
